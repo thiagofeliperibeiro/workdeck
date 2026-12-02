@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# The open tasks of the newest Claude Code session of each project. Claude Code
+# keeps a task list as one JSON file per task in tasks/<session id>/, and the
+# sessions of a folder in projects/<its path, with - for every character that
+# is not a letter or a digit>/.
+. "${WORKDECK_LIB_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/workdeck/lib}/common.sh" 2>/dev/null || msg() { printf '%s' "$1"; }
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/workdeck/projects.conf"
+CLAUDE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+MAX_TASKS=5
+purple=$'\033[38;5;183m'; yellow=$'\033[38;5;223m'; dim=$'\033[2m'; x=$'\033[0m'
+
+task_list() {
+  local dir sessions session newest=""
+  dir="$(cd "$1" 2>/dev/null && pwd -P)" || return 1
+  sessions="$CLAUDE/projects/$(printf '%s' "$dir" | sed 's/[^A-Za-z0-9]/-/g')"
+  for session in "$sessions"/*.jsonl; do
+    [ -f "$session" ] || continue
+    if [ -z "$newest" ] || [ "$session" -nt "$newest" ]; then newest="$session"; fi
+  done
+  [ -n "$newest" ] || return 1
+  newest="${newest##*/}"
+  echo "$CLAUDE/tasks/${newest%.jsonl}"
+}
+
+# Prints the project and its open tasks, in the order they were created.
+# Returns 1 when the list has no open task.
+print_tasks() {
+  local name="$1" list="$2" file files=() tasks kind first second
+  for file in "$list"/*.json; do
+    [ -f "$file" ] && files+=("$file")
+  done
+  [ ${#files[@]} -gt 0 ] || return 1
+  tasks="$(awk -v max="$MAX_TASKS" '
+    function field(s, name,   n, i, j, k, d, e, v, want) {
+      n = length(s); i = 1; want = 0
+      while (i <= n) {
+        if (substr(s, i, 1) != "\"") { i++; continue }
+        j = i + 1; v = ""
+        while (j <= n) {
+          d = substr(s, j, 1)
+          if (d == "\\") {
+            e = substr(s, j + 1, 1)
+            v = v ((e == "n" || e == "t" || e == "r") ? " " : e)
+            j += 2; continue
+          }
+          if (d == "\"") break
+          v = v d; j++
+        }
+        if (want) return v
+        k = j + 1
+        while (substr(s, k, 1) ~ /[ \t\r\n]/) k++
+        if (v == name && substr(s, k, 1) == ":") {
+          k++
+          while (substr(s, k, 1) ~ /[ \t\r\n]/) k++
+          if (substr(s, k, 1) != "\"") return ""
+          i = k; want = 1; continue
+        }
+        i = j + 1
+      }
+      return ""
+    }
+    function keep(   id, state) {
+      if (file == "") return
+      state = field(text, "status")
+      if (state == "") return
+      id = file; sub(/.*\//, "", id); sub(/\.json$/, "", id); id += 0
+      status[id] = state; subject[id] = field(text, "subject")
+      if (id > last) last = id
+      total++
+      if (state == "completed") done++
+    }
+    FNR == 1 { keep(); file = FILENAME; text = "" }
+    { text = text $0 "\n" }
+    END {
+      keep()
+      if (total == done) exit 1
+      printf "head\t%d\t%d\n", done, total
+      for (id = 1; id <= last; id++) {
+        if (!(id in status) || status[id] == "completed") continue
+        if (++open > max) continue
+        printf "%s\t%s\n", (status[id] == "in_progress" ? "doing" : "todo"), subject[id]
+      }
+      if (open > max) printf "more\t%d\n", open - max
+    }' "${files[@]}")" || return 1
+  while IFS=$'\t' read -r kind first second; do
+    case "$kind" in
+      head) printf '%s%s%s %s%s%s\n' "$purple" "$name" "$x" "$dim" "$(msg panel_tasks_done "$first" "$second")" "$x" ;;
+      doing) printf '  %s▸%s %s\n' "$yellow" "$x" "$first" ;;
+      todo) printf '  %s○%s %s\n' "$dim" "$x" "$first" ;;
+      more) printf '  %s%s%s\n' "$dim" "$(msg panel_tasks_more "$first")" "$x" ;;
+    esac
+  done <<< "$tasks"
+}
+
+found=0
+if [ -f "$CONFIG" ]; then
+  while IFS= read -r line; do
+    line="${line%%#*}"; [ -z "${line// }" ] && continue
+    IFS="|" read -r name dir cmd <<< "$line"
+    [ -n "$cmd" ] && continue
+    dir="${dir/#\~/$HOME}"; dir="${dir//\$\{HOME\}/$HOME}"; dir="${dir//\$HOME/$HOME}"
+    list="$(task_list "$dir")" || continue
+    print_tasks "$name" "$list" && found=1
+  done < "$CONFIG"
+fi
+[ "$found" = 1 ] || echo "${dim}$(msg panel_tasks_none)${x}"

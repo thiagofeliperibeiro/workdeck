@@ -13,6 +13,7 @@ O que aparece em cima é montado a partir de uma pasta:
 ~/.config/workdeck/panels/
 ├── 00-workdeck     o logo, a versão e o que falta configurar
 ├── 20-projetos     a branch e as mudanças de cada projeto
+├── 25-tarefas      as tarefas abertas do Claude Code em cada projeto
 └── 30-docker       ← o seu
 ```
 
@@ -25,7 +26,7 @@ novo. Personalizar o painel é criar, editar ou desligar arquivos nessa pasta.
 Um painel com os commits que você fez hoje em cada projeto:
 
 **1. Crie o arquivo.** O nome vira o título e define a posição: `30-` fica
-depois dos dois que vêm prontos.
+depois dos que vêm prontos.
 
 ```bash
 cat > ~/.config/workdeck/panels/30-commits-de-hoje <<'PANEL'
@@ -83,6 +84,30 @@ aparece no painel, com o título "Commits de hoje".
 | Portas em uso | `lsof -iTCP -sTCP:LISTEN -P \| awk 'NR>1 {print $1, $9}'` |
 | Espaço em disco | `df -h / \| tail -1` |
 | Tarefas do dia | `cat ~/notas/hoje.md` |
+
+## O painel de tarefas do Claude Code
+
+Se você usa o Claude Code, o painel também mostra no que o agente está
+trabalhando. O `25-tarefas` lista, para cada projeto, as tarefas abertas da
+sessão mais recente do Claude Code:
+
+```
+Tarefas
+  api 1 de 4 feitas
+    ▸ Escrever a migração
+    ○ Atualizar os testes
+    ○ Rodar a suíte
+```
+
+`▸` marca a tarefa em andamento e `○` as que faltam. Aparecem até cinco
+tarefas por projeto, e um projeto sem nada aberto fica de fora.
+
+As listas vêm das ferramentas de tarefa do Claude Code, que ele deixa de fora
+nos modelos mais novos se `CLAUDE_CODE_ENABLE_TODO_TOOLS` não estiver definida.
+O instalador grava `"1"` nela, no `env` do `~/.claude/settings.json` (ou em
+`$CLAUDE_CONFIG_DIR`), quando você ainda não definiu um valor. Um valor
+escolhido por você fica como está, e o `work uninstall` tira o que o instalador
+gravou. O painel só é instalado quando o Claude Code está na máquina.
 
 ## Mudar os que vêm prontos
 

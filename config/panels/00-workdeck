@@ -84,7 +84,7 @@ printf '%s%s%s\n' "$dim" "$(msg panel_menu_hint "$menu_key")" "$x"
 
 custom=0
 for f in "$CONFIG_DIR"/panels/*; do
-  case "$(basename "$f")" in 00-workdeck|20-projetos) continue ;; esac
+  case "$(basename "$f")" in 00-workdeck|20-projetos|25-tarefas) continue ;; esac
   [ -x "$f" ] && custom=$((custom + 1))
 done
 if [ "$custom" = 0 ]; then
