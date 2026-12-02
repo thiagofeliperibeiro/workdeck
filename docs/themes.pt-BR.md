@@ -21,7 +21,7 @@ mais muda.
 ## Trocar
 
 ```bash
-curl -fsSL https://workdeck.dev/install | bash -s -- --theme nord
+curl -fsSL https://raw.githubusercontent.com/thiagofeliperibeiro/workdeck/main/get.sh | bash -s -- --theme nord
 ```
 
 A escolha fica salva como `THEME` em `~/.config/workdeck/settings.conf`, e o `work update` mantém o
