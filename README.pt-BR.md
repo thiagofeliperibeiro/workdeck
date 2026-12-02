@@ -73,7 +73,7 @@ work add ~/api  →  janela do projeto  →  agente  →  /code-review  →  com
 ## Instalação
 
 ```bash
-curl -fsSL https://workdeck.dev/install | bash
+curl -fsSL https://raw.githubusercontent.com/thiagofeliperibeiro/workdeck/main/get.sh | bash
 ```
 
 Funciona no macOS e no Linux (inclusive WSL). O instalador detecta o sistema,

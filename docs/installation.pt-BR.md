@@ -3,7 +3,7 @@
 # Instalação
 
 ```bash
-curl -fsSL https://workdeck.dev/install | bash
+curl -fsSL https://raw.githubusercontent.com/thiagofeliperibeiro/workdeck/main/get.sh | bash
 ```
 
 O `get.sh` baixa a versão publicada mais nova para `~/.local/share/workdeck`
