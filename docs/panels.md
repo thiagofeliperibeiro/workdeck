@@ -13,6 +13,7 @@ What appears at the top is built from a folder:
 ~/.config/workdeck/panels/
 ├── 00-workdeck     the logo, the version and what is left to set up
 ├── 20-projetos     the branch and changes of each project
+├── 25-tarefas      the open tasks of Claude Code in each project
 └── 30-docker       ← yours
 ```
 
@@ -26,7 +27,7 @@ that folder.
 A panel with the commits you made today in each project:
 
 **1. Create the file.** The name becomes the title and sets the position: `30-`
-comes after the two built-in panels.
+comes after the built-in panels.
 
 ```bash
 cat > ~/.config/workdeck/panels/30-commits-today <<'PANEL'
@@ -85,6 +86,30 @@ the panel with the title "Commits today".
 | Ports in use | `lsof -iTCP -sTCP:LISTEN -P \| awk 'NR>1 {print $1, $9}'` |
 | Disk space | `df -h / \| tail -1` |
 | Today's tasks | `cat ~/notes/today.md` |
+
+## The Claude Code task panel
+
+When you use Claude Code, the panel also shows what the agent is working on.
+`25-tarefas` lists, for each project, the open tasks of its newest Claude Code
+session:
+
+```
+Tasks
+  api 1 of 4 done
+    ▸ Write the migration
+    ○ Update the tests
+    ○ Run the suite
+```
+
+`▸` marks the task in progress and `○` the ones still to do. Up to five tasks
+show per project, and a project with nothing open is left out.
+
+The lists come from the task tools of Claude Code, which it leaves out on newer
+models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is set. The installer sets it to
+`"1"` in `env` of `~/.claude/settings.json` (or in `$CLAUDE_CONFIG_DIR`) when
+you have not set it yourself. A value you chose stays, and `work uninstall`
+takes out the one the installer set. The panel is installed only when Claude
+Code is on the machine.
 
 ## Changing the built-in panels
 

@@ -679,6 +679,8 @@ is_shipped_version() {
   return 1
 }
 
+uses_claude() { [ -d "$(dirname "$CLAUDE_SETTINGS")" ] || command -v claude >/dev/null; }
+
 install_panels() {
   local old f panel name target
   for old in 10-maquina 00-comece-aqui 20-git; do
@@ -691,6 +693,9 @@ install_panels() {
   for panel in "$ROOT"/config/panels/*; do
     name="$(basename "$panel")"
     target="$CONFIG_DIR/panels/$name"
+    # The task panel reads the Claude Code task lists, so it is for people
+    # who use Claude.
+    if [ "$name" = 25-tarefas ] && [ ! -f "$target" ] && ! uses_claude; then continue; fi
     if [ ! -f "$target" ]; then
       run install -m 755 "$panel" "$target"
       say "$(msg install_panel "$name")"
@@ -967,12 +972,13 @@ configure_agent() {
   finish_step
 }
 
-# workdeck sets two keys in the Claude Code settings, only for people who use
-# Claude: statusLine, for the usage bars, and tui, for the diff panel. The
-# file is backed up once, and recorded as created when workdeck made it.
+# workdeck sets three keys in the Claude Code settings, only for people who
+# use Claude: statusLine, for the usage bars, tui, for the diff panel, and one
+# variable in env, for the task list. The file is backed up once, and recorded
+# as created when workdeck made it.
 configure_claude() {
   local file="$CLAUDE_SETTINGS" rc=0 backup
-  [ -d "$(dirname "$file")" ] || command -v claude >/dev/null || return 0
+  uses_claude || return 0
   if [ -e "$file" ] && [ ! -f "$file" ]; then
     warn "$(msg install_not_regular "$(short_path "$file")")"
     return 0
@@ -998,6 +1004,7 @@ configure_claude() {
   fi
   configure_claude_statusline "$file"
   configure_claude_tui "$file"
+  configure_claude_tasks "$file"
 }
 
 # Claude Code passes its 5-hour and weekly limits only to its statusLine
@@ -1049,6 +1056,33 @@ configure_claude_tui() {
   json_set "$file" tui '"fullscreen"' || return 0
   record claude-tui "$file"
   say "$(msg install_claude_tui "$(short_path "$file")")"
+}
+
+# Claude Code leaves its task tools out on newer models unless
+# CLAUDE_CODE_ENABLE_TODO_TOOLS is set, and the task panel shows the lists
+# those tools write. A value already in env is the user's choice and stays.
+configure_claude_tasks() {
+  local file="$1" key=CLAUDE_CODE_ENABLE_TODO_TOOLS env tmp rc=0
+  env="$(json_get "$file" env 2>/dev/null || true)"
+  if [ -z "$env" ] || printf '%s' "$env" | tr -d ' \t\r\n' | grep -qxF '{}'; then
+    env="$(printf '{\n    "%s": "1"\n  }' "$key")"
+  else
+    tmp="$(mktemp)" || return 0
+    printf '%s\n' "$env" > "$tmp"
+    json_get "$tmp" "$key" >/dev/null || rc=$?
+    if [ "$rc" = 2 ] && json_set "$tmp" "$key" '"1"'; then
+      env="$(sed "s/^  \"$key\"/    \"$key\"/" "$tmp")"
+    fi
+    rm -f "$tmp"
+    if [ "$rc" = 0 ]; then
+      grep -qF "claude-tasks|$file|" "$MANIFEST" 2>/dev/null || say "$(msg install_claude_tasks_kept)"
+      return 0
+    fi
+    [ "$rc" = 2 ] || return 0
+  fi
+  json_set "$file" env "$env" || return 0
+  record claude-tasks "$file"
+  say "$(msg install_claude_tasks "$(short_path "$file")")"
 }
 
 enable_integration() {

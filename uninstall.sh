@@ -98,6 +98,23 @@ if [ -f "$MANIFEST" ]; then
           fi
         fi
         ;;
+      claude-tasks)
+        env="$(json_get "$target" env 2>/dev/null || true)"
+        tmp="$(mktemp)"
+        printf '%s\n' "$env" > "$tmp"
+        if [ "$(json_get "$tmp" CLAUDE_CODE_ENABLE_TODO_TOOLS 2>/dev/null || true)" != '"1"' ]; then
+          :
+        elif [ "$DRY" = 1 ]; then
+          say "[dry-run] tiraria CLAUDE_CODE_ENABLE_TODO_TOOLS de ${target#"$HOME"/}"
+        elif json_delete "$tmp" CLAUDE_CODE_ENABLE_TODO_TOOLS; then
+          if tr -d ' \t\r\n' < "$tmp" | grep -qxF '{}'; then
+            json_delete "$target" env
+          else
+            json_set "$target" env "$(cat "$tmp")"
+          fi && say "CLAUDE_CODE_ENABLE_TODO_TOOLS removida de ${target#"$HOME"/}"
+        fi
+        rm -f "$tmp"
+        ;;
       claude-settings) CLAUDE_CREATED="$target" ;;
       kitty) ;;
       warp-theme)

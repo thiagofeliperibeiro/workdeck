@@ -167,8 +167,9 @@ no `~/.config/workdeck/settings.conf`, o Claude já abre com ele.
 ### Painel personalizável
 
 A janela 1 é o painel: a visão geral do seu work em cima e um terminal embaixo.
-Ele vem com o estado dos projetos, e você põe ali o que quiser acompanhar:
-containers, PRs abertos, o build do CI, as tarefas do dia.
+Ele vem com o estado dos projetos e as tarefas abertas do Claude Code, e você
+põe ali o que quiser acompanhar: containers, PRs abertos, o build do CI, as
+anotações do dia.
 
 Cada bloco do painel é um programa em `~/.config/workdeck/panels/`. O painel
 roda todos em ordem alfabética, mostra o que cada um imprime e repete a cada

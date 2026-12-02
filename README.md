@@ -168,9 +168,9 @@ in `~/.config/workdeck/settings.conf`, Claude starts with it open.
 ### Customizable panel
 
 Window 1 is the panel: an overview of your work at the top and a terminal at
-the bottom. It ships with the state of your projects, and you add whatever you
-want to keep an eye on: containers, open pull requests, the CI build, today's
-tasks.
+the bottom. It ships with the state of your projects and the open tasks of
+Claude Code, and you add whatever you want to keep an eye on: containers, open
+pull requests, the CI build, today's notes.
 
 Each block in the panel is a program in `~/.config/workdeck/panels/`. The panel
 runs them in alphabetical order, shows what each one prints and repeats every
